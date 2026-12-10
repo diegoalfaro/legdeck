@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>legdeck 1.0 — Visor</title>
-  <link rel="stylesheet" href="https://unpkg.com" />
+  <link rel="stylesheet" href="https://jsdelivr.net" />
   <style>
     :root { --bg:#0f1115; --card:#171a21; --line:#262b36; --txt:#eef1f6; --mut:#9aa4b2; --warn:#f59e0b; --acc:#60a5fa; }
     * { box-sizing:border-box; }
@@ -12,11 +12,11 @@
     header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--line); }
     main { display:grid; grid-template-columns:minmax(320px,460px) 1fr; height:calc(100vh - 61px); }
     aside { overflow:auto; padding:14px; border-right:1px solid var(--line); }
-    #map { width:100%; height:100%; }
+    #map { width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:var(--mut); font-size:13px; }
     .drop { border:1px dashed var(--line); border-radius:10px; padding:10px 12px; color:var(--mut); font-size:13px; margin-bottom:12px; }
     .drop.over { border-color:var(--acc); color:var(--txt); }
     .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
-    button, select { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; }
+    button { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; }
     button.active { border-color:var(--acc); color:var(--acc); }
     .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer; }
     .card:hover { border-color:var(--acc); }
@@ -29,9 +29,10 @@
 <body>
   <header>
     <strong id="title">legdeck 1.0</strong>
-    <div style="display:flex;gap:8px;align-items:center">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
       <span id="summary" style="color:var(--mut);font-size:13px">Cargá un .legdeck.json</span>
       <input id="file" type="file" accept=".json,application/json" />
+      <button id="export" type="button">Descargar JSON</button>
     </div>
   </header>
   <main>
@@ -43,18 +44,24 @@
     </aside>
     <div id="map"></div>
   </main>
-
-  <script src="https://unpkg.com"></script>
+  <script src="https://jsdelivr.net"></script>
   <script>
     const ICONS = {
       alojamiento: "🏨", transporte: "✈️", visita: "🏛️", comida: "🍽️",
       bar: "🍺", naturaleza: "🌿", mirador: "👀", caminata: "🚶", otro: "📍"
     };
-    const map = L.map("map").setView([40.4168, -3.7038], 6);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(map);
-    const layer = L.layerGroup().addTo(map);
+
+    const mapEl = document.getElementById("map");
+    const map = window.L ? window.L.map("map").setView([40.4168, -3.7038], 6) : null;
+    const layer = map ? window.L.layerGroup().addTo(map) : null;
+
+    if (map) {
+      window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(map);
+    } else {
+      mapEl.textContent = "Mapa no disponible (Leaflet no cargó). La agenda y los links siguen funcionando.";
+    }
 
     let doc = null;
     let activeTramo = "todos";
@@ -62,7 +69,11 @@
     function parseDurationMs(raw) {
       const m = /^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(raw || "");
       if (!m) return 0;
-      const [, w = 0, d = 0, h = 0, min = 0, s = 0] = m.map(Number);
+      const w = Number(m[1] || 0);
+      const d = Number(m[2] || 0);
+      const h = Number(m[3] || 0);
+      const min = Number(m[4] || 0);
+      const s = Number(m[5] || 0);
       return (((w * 7 + d) * 24 + h) * 60 + min) * 60000 + s * 1000;
     }
 
@@ -101,7 +112,74 @@
     function esc(s) {
       return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
     }
+  <script src="https://jsdelivr.net"></script>
+  <script>
+    const ICONS = {
+      alojamiento: "🏨", transporte: "✈️", visita: "🏛️", comida: "🍽️",
+      bar: "🍺", naturaleza: "🌿", mirador: "👀", caminata: "🚶", otro: "📍"
+    };
 
+    const mapEl = document.getElementById("map");
+    const map = window.L ? window.L.map("map").setView([40.4168, -3.7038], 6) : null;
+    const layer = map ? window.L.layerGroup().addTo(map) : null;
+
+    if (map) {
+      window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(map);
+    } else {
+      mapEl.textContent = "Mapa no disponible (Leaflet no cargó). La agenda y los links siguen funcionando.";
+    }
+
+    let doc = null;
+    let activeTramo = "todos";
+
+    function parseDurationMs(raw) {
+      const m = /^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(raw || "");
+      if (!m) return 0;
+      const w = Number(m[1] || 0);
+      const d = Number(m[2] || 0);
+      const h = Number(m[3] || 0);
+      const min = Number(m[4] || 0);
+      const s = Number(m[5] || 0);
+      return (((w * 7 + d) * 24 + h) * 60 + min) * 60000 + s * 1000;
+    }
+
+    function localPartsToUtcMs(isoLocal, timeZone) {
+      const [datePart, timePart] = isoLocal.split("T");
+      const [y, mo, d] = datePart.split("-").map(Number);
+      const [h, mi, s] = timePart.split(":").map(Number);
+      const guess = Date.UTC(y, mo - 1, d, h, mi, s);
+      const fmt = new Intl.DateTimeFormat("en-CA", {
+        timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+      });
+      const parts = Object.fromEntries(fmt.formatToParts(new Date(guess)).map(p => [p.type, p.value]));
+      const asUtc = Date.UTC(
+        Number(parts.year), Number(parts.month) - 1, Number(parts.day),
+        Number(parts.hour), Number(parts.minute), Number(parts.second)
+      );
+      return guess - (asUtc - guess);
+    }
+
+    function formatInZone(utcMs, timeZone) {
+      return new Intl.DateTimeFormat("es-AR", {
+        timeZone, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+      }).format(new Date(utcMs));
+    }
+
+    function mapUrl(lugar) {
+      const refs = lugar.refs || {};
+      if (refs.google) {
+        return `https://google.com{encodeURIComponent(lugar.nombre)}&query_place_id=${encodeURIComponent(refs.google)}`;
+      }
+      if (refs.osm) return `https://openstreetmap.org{refs.osm}`;
+      return `https://google.com{lugar.coord.lat},${lugar.coord.lon}`;
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+    }
     function render() {
       if (!doc) return;
       const lugares = Object.fromEntries(doc.lugares.map(l => [l.id, l]));
@@ -134,6 +212,7 @@
       tabsEl.innerHTML = "";
       [["todos", "Todos"], ...doc.tramos.map(t => [t.id, t.nombre])].forEach(([id, label]) => {
         const btn = document.createElement("button");
+        btn.type = "button";
         btn.textContent = label;
         if (activeTramo === id) btn.classList.add("active");
         btn.onclick = () => { activeTramo = id; render(); };
@@ -143,10 +222,10 @@
       const visible = activeTramo === "todos" ? enriched : enriched.filter(x => x.p.tramo === activeTramo);
       const listEl = document.getElementById("list");
       listEl.innerHTML = "";
-      layer.clearLayers();
+      if (layer) layer.clearLayers();
       const bounds = [];
 
-      visible.forEach(({ p, lugar, destino, startUtc, endUtc, cat }) => {
+      visible.forEach(({ p, lugar, destino, endUtc, cat }) => {
         const title = p.nombre || lugar.nombre;
         const llegada = destino ? ` → ${formatInZone(endUtc, destino.zona)} (${destino.nombre})` : "";
         const card = document.createElement("div");
@@ -158,32 +237,52 @@
           ${(p.notas || []).map(n => `<div class="meta">${esc(n)}</div>`).join("")}
           <div style="margin-top:6px"><a href="${mapUrl(lugar)}" target="_blank" rel="noopener">Abrir en mapa</a></div>
         `;
-        card.onclick = () => map.setView([lugar.coord.lat, lugar.coord.lon], 14);
+        card.onclick = () => {
+          if (map) map.setView([lugar.coord.lat, lugar.coord.lon], 14);
+        };
         listEl.appendChild(card);
 
-        const pt = [lugar.coord.lat, lugar.coord.lon];
-        bounds.push(pt);
-        L.marker(pt).bindPopup(`<strong>${esc(title)}</strong><br>${esc(lugar.nombre)}`).addTo(layer);
+        if (map && layer) {
+          const pt = [lugar.coord.lat, lugar.coord.lon];
+          bounds.push(pt);
+          window.L.marker(pt).bindPopup(`<strong>${esc(title)}</strong><br>${esc(lugar.nombre)}`).addTo(layer);
 
-        if (destino) {
-          const dst = [destino.coord.lat, destino.coord.lon];
-          bounds.push(dst);
-          L.polyline([pt, dst], { color: "#60a5fa", weight: 3, dashArray: "6 6" }).addTo(layer);
+          if (destino) {
+            const dst = [destino.coord.lat, destino.coord.lon];
+            bounds.push(dst);
+            window.L.polyline([pt, dst], { color: "#60a5fa", weight: 3, dashArray: "6 6" }).addTo(layer);
+          }
         }
       });
 
-      if (bounds.length) map.fitBounds(bounds, { padding: [28, 28] });
+      if (map && bounds.length) map.fitBounds(bounds, { padding: [28, 28] });
     }
 
     async function loadFile(file) {
-      doc = JSON.parse(await file.text());
-      activeTramo = "todos";
-      render();
+      try {
+        doc = JSON.parse(await file.text());
+        activeTramo = "todos";
+        render();
+      } catch (err) {
+        document.getElementById("health").innerHTML = `<div class="card warn">JSON inválido: ${esc(err.message)}</div>`;
+      }
     }
 
     document.getElementById("file").addEventListener("change", e => {
       if (e.target.files[0]) loadFile(e.target.files[0]);
     });
+
+    document.getElementById("export").addEventListener("click", () => {
+      if (!doc) return;
+      const blob = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "peninsula-iberica-2027.legdeck.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
     const drop = document.getElementById("drop");
     drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
     drop.addEventListener("dragleave", () => drop.classList.remove("over"));
@@ -192,6 +291,17 @@
       drop.classList.remove("over");
       if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
     });
+
+    if (location.protocol !== "file:") {
+      fetch("./peninsula-iberica-2027.legdeck.json")
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (!data) return;
+          doc = data;
+          render();
+        })
+        .catch(() => {});
+    }
   </script>
 </body>
 </html>
