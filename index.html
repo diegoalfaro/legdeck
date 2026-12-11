@@ -39,7 +39,7 @@
   </header>
   <main>
     <aside>
-      <div id="drop" class="drop">Arrastrá acá tu <code>.legdeck.json</code> o elegilo arriba.</div>
+      <div id="drop" class="drop">Arrastrá acá tu <code>.legdeck.json</code>, elegilo arriba o pegalo con <code>Ctrl+V</code>.</div>
       <div id="health"></div>
       <div id="tabs" class="tabs"></div>
       <div id="list"></div>
@@ -227,15 +227,27 @@
       }
     }
 
-    async function loadFile(file) {
+    function loadRawJson(rawText) {
       try {
-        doc = JSON.parse(await file.text());
+        doc = JSON.parse(rawText);
         activeTramo = "todos";
         render();
       } catch (err) {
         healthEl.innerHTML = `<div class="card warn">JSON inválido: ${esc(err.message)}</div>`;
       }
     }
+
+    async function loadFile(file) {
+      loadRawJson(await file.text());
+    }
+
+    document.addEventListener("paste", e => {
+      const text = (e.clipboardData || window.clipboardData).getData("text");
+      if (text && text.trim().startsWith("{")) {
+        e.preventDefault();
+        loadRawJson(text);
+      }
+    });
 
     document.getElementById("file").addEventListener("change", e => {
       if (e.target.files[0]) loadFile(e.target.files[0]);
@@ -275,20 +287,20 @@
         });
 
       if (location.protocol === "file:") {
-        summaryEl.textContent = "Cargá un .legdeck.json";
+        summaryEl.textContent = "Cargá o pegá un .legdeck.json";
         return;
       }
 
       summaryEl.textContent = "Cargando itinerario...";
       try {
-        const res = await fetch("./peninsula-iberica-2027.legdeck.json", { cache: "no-store" });
+        const res = await fetch("peninsula-iberica-2027.legdeck.json", { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status} al buscar el JSON`);
         doc = await res.json();
         render();
         if (map) setTimeout(() => map.invalidateSize(), 250);
       } catch (err) {
-        summaryEl.textContent = "Sin archivo precargado";
-        healthEl.innerHTML = `<div class="card warn">Aviso de carga: ${esc(err.message)}</div>`;
+        summaryEl.textContent = "Listo para pegar o subir JSON";
+        healthEl.innerHTML = `<div class="card warn">Sin precarga (${esc(err.message)}). Podés pegarlo con Ctrl+V o subirlo arriba.</div>`;
       }
     }
 
